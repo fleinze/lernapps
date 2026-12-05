@@ -1,0 +1,68 @@
+# Beispiel-Konfiguration für nginx – z. B. /etc/nginx/sites-available/lernwoerter
+# Pfade und server_name anpassen, HTTPS (z. B. via certbot) ist für die
+# Offline-Funktion (Service Worker) Pflicht.
+
+# Audio-Caching: Die App lädt audio/<wort>.mp3?v=<inhalts-hash>. Eine solche URL
+# ändert ihren Inhalt nie -> darf dauerhaft gecacht werden. Ohne ?v= (z. B.
+# audio/index.json) immer beim Server nachfragen, damit neu erzeugte Wörter
+# sofort ankommen.
+# (map muss außerhalb von server{} stehen – in sites-available ist das der Fall.)
+map $arg_v $audio_cache_control {
+    ""      "no-cache";
+    default "public, max-age=31536000, immutable";
+}
+
+server {
+    listen 80;
+    server_name lernwoerter.example.de;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name lernwoerter.example.de;
+
+    # ssl_certificate     /etc/letsencrypt/live/lernwoerter.example.de/fullchain.pem;
+    # ssl_certificate_key /etc/letsencrypt/live/lernwoerter.example.de/privkey.pem;
+
+    root /var/www/lernwoerter/web;
+    index index.html;
+
+    charset utf-8;
+    charset_types application/json application/manifest+json text/css application/javascript;
+
+    gzip on;
+    gzip_types application/json application/manifest+json text/css application/javascript image/svg+xml;
+
+    # Falls die mime.types die Endung .webmanifest noch nicht kennt
+    location ~ \.webmanifest$ {
+        default_type application/manifest+json;
+        add_header Cache-Control "no-cache";
+    }
+
+    # App-Dateien und woerter.txt: immer kurz beim Server nachfragen (Service Worker cached selbst)
+    location / {
+        try_files $uri $uri/ =404;
+        add_header Cache-Control "no-cache";
+    }
+
+    # Service Worker niemals lange cachen, sonst kommen Updates nicht an
+    location = /sw.js {
+        add_header Cache-Control "no-store";
+    }
+
+    # Audio: versionierte URLs dauerhaft, alles andere (index.json) immer prüfen
+    location ^~ /audio/ {
+        add_header Cache-Control $audio_cache_control;
+        access_log off;
+    }
+
+    # Schrift und Icons ändern sich praktisch nie
+    location ~ ^/(fonts|icons)/ {
+        add_header Cache-Control "public, max-age=604800";
+        access_log off;
+    }
+
+    # Werkzeuge und Quellen gehören nicht ins Web-Verzeichnis
+    location ~ /\. { deny all; }
+}

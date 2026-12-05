@@ -1,0 +1,52 @@
+# Beispiel-Konfiguration für nginx – z. B. /etc/nginx/sites-available/silbentraining
+# Pfade und server_name anpassen, HTTPS (z. B. via certbot) ist für die
+# Offline-Funktion (Service Worker) Pflicht.
+
+server {
+    listen 80;
+    server_name silben.example.de;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name silben.example.de;
+
+    # ssl_certificate     /etc/letsencrypt/live/silben.example.de/fullchain.pem;
+    # ssl_certificate_key /etc/letsencrypt/live/silben.example.de/privkey.pem;
+
+    root /var/www/silbentraining/web;
+    index index.html;
+
+    charset utf-8;
+    charset_types application/json application/manifest+json text/css application/javascript;
+
+    gzip on;
+    gzip_types application/json application/manifest+json text/css application/javascript image/svg+xml;
+
+    # Falls die mime.types die Endung .webmanifest noch nicht kennt
+    location ~ \.webmanifest$ {
+        default_type application/manifest+json;
+        add_header Cache-Control "no-cache";
+    }
+
+    # App-Dateien: immer kurz beim Server nachfragen (Service Worker cached selbst)
+    location / {
+        try_files $uri $uri/ =404;
+        add_header Cache-Control "no-cache";
+    }
+
+    # Service Worker niemals lange cachen, sonst kommen Updates nicht an
+    location = /sw.js {
+        add_header Cache-Control "no-store";
+    }
+
+    # Audio, Schrift und Icons ändern sich selten
+    location ~ ^/(audio|fonts|icons)/ {
+        add_header Cache-Control "public, max-age=604800";
+        access_log off;
+    }
+
+    # Werkzeuge und Quellen gehören nicht ins Web-Verzeichnis
+    location ~ /\. { deny all; }
+}

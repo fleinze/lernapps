@@ -1,0 +1,6 @@
+# Silben, die NICHT vorkommen sollen (eine pro Zeile).
+# Danach: python3 tools/syllables.py (bzw. generate_audio.py) erneut ausführen.
+kak
+fik
+pis
+pup

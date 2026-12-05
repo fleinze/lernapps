@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aussprache prüfen</title>
+  <meta name="robots" content="noindex">
+  <style>
+    :root { color-scheme: light; --bg: #fff7e8; --ink: #23304f; --muted: #6b7591; --vowel: #e0463a; --cons: #1f3f86; --accent: #4f8ff0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, sans-serif; }
+    header { position: sticky; top: 0; background: var(--bg); padding: 12px 16px; border-bottom: 1px solid #eadfca; z-index: 1; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid #d9d2c3; background: #fff; }
+    button { cursor: pointer; }
+    main { padding: 12px 16px 120px; max-width: 900px; margin: 0 auto; }
+    p.help { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+    h2 { font-size: 18px; margin: 20px 0 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; }
+    .s { background: #fff; border: 2px solid transparent; border-radius: 12px; padding: 6px 4px; text-align: center; }
+    .s b { display: block; font-size: 24px; color: var(--cons); overflow-wrap: anywhere; }
+    .s small { color: var(--muted); font-size: 12px; }
+    .s.playing { border-color: var(--accent); }
+    .s.bad { border-color: var(--vowel); background: #fde8e6; }
+    .s.missing { opacity: .4; }
+    #export { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #eadfca; padding: 10px 16px; display: none; }
+    #export textarea { width: 100%; height: 60px; font-family: ui-monospace, monospace; font-size: 13px; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Aussprache prüfen</h1>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Wort suchen …" size="12">
+    <button id="autoplay">▶ alle der Reihe nach</button>
+    <a href="./">zur App</a>
+  </div>
+  <p class="help">Tippen = anhören · lange drücken (oder Rechtsklick) = als schlecht markieren.
+    Markierte Wörter unten kopieren und in <code>tools/overrides.txt</code> mit eigener
+    Lautschrift versehen. Blasse Wörter haben noch keine Audiodatei.</p>
+</header>
+<main id="list"></main>
+<div id="export"><b>Markiert:</b><textarea id="bad-list" readonly></textarea></div>
+<script>
+"use strict";
+const KEY = "lernwoerter.bad";
+let bad = new Set();
+try { bad = new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch {}
+const player = new Audio();
+let groups, available = null, hashes = {}, auto = null, playingEl = null;
+
+function saveBad() {
+  try { localStorage.setItem(KEY, JSON.stringify([...bad])); } catch {}
+  const box = document.getElementById("export");
+  box.style.display = bad.size ? "block" : "none";
+  document.getElementById("bad-list").value = [...bad].sort().join("\n");
+}
+
+function play(el) {
+  if (playingEl) playingEl.classList.remove("playing");
+  playingEl = el;
+  el.classList.add("playing");
+  const h = hashes[el.dataset.s];
+  player.src = `audio/${encodeURIComponent(el.dataset.s)}.mp3` + (h ? `?v=${h}` : "");
+  return player.play().catch(() => {});
+}
+player.addEventListener("ended", () => {
+  if (playingEl) playingEl.classList.remove("playing");
+  if (auto) auto();
+});
+
+function parseWords(text) {
+  const groups = [];
+  const seen = new Set();
+  let current = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.split("#")[0].trim().replace(/^\|+|\|+$/g, "").trim();
+    if (!line) continue;
+    const m = line.match(/^\[(.*)\]$/);
+    if (m) { current = { name: m[1].trim() || "Liste", words: [] }; groups.push(current); continue; }
+    if (seen.has(line)) continue;
+    if (!current) { current = { name: "Wörter", words: [] }; groups.push(current); }
+    seen.add(line);
+    current.words.push(line);
+  }
+  return groups.filter((g) => g.words.length);
+}
+
+function render() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const main = document.getElementById("list");
+  main.innerHTML = "";
+  for (const g of groups) {
+    const items = g.words.filter((w) => !q || w.toLowerCase().includes(q));
+    if (!items.length) continue;
+    const h = document.createElement("h2");
+    h.textContent = `${g.name} (${items.length})`;
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    for (const w of items) {
+      const el = document.createElement("button");
+      el.className = "s" + (bad.has(w) ? " bad" : "") + (available && !available.has(w) ? " missing" : "");
+      el.dataset.s = w;
+      const b = document.createElement("b");
+      b.textContent = w;
+      const small = document.createElement("small");
+      small.textContent = ipa[w] ? `[${ipa[w]}]` : "–";
+      el.append(b, small);
+      let timer = null, long = false;
+      const mark = () => {
+        long = true;
+        bad.has(w) ? bad.delete(w) : bad.add(w);
+        el.classList.toggle("bad", bad.has(w));
+        saveBad();
+      };
+      el.addEventListener("pointerdown", () => { long = false; timer = setTimeout(mark, 550); });
+      el.addEventListener("pointerup", () => clearTimeout(timer));
+      el.addEventListener("pointerleave", () => clearTimeout(timer));
+      el.addEventListener("contextmenu", (e) => { e.preventDefault(); clearTimeout(timer); if (!long) mark(); });
+      el.addEventListener("click", () => { if (!long) { auto = null; play(el); } });
+      grid.appendChild(el);
+    }
+    main.append(h, grid);
+  }
+}
+
+document.getElementById("autoplay").addEventListener("click", () => {
+  const els = [...document.querySelectorAll(".s:not(.missing)")];
+  let i = 0;
+  auto = () => {
+    if (i >= els.length) { auto = null; return; }
+    const el = els[i++];
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    setTimeout(() => play(el), 350);
+  };
+  auto();
+});
+document.getElementById("q").addEventListener("input", render);
+
+let ipa = {};
+Promise.all([
+  fetch("woerter.txt", { cache: "no-store" }).then((r) => r.text()),
+  fetch("audio/index.json", { cache: "no-store" }).then((r) => r.json()).catch(() => null),
+]).then(([text, idx]) => {
+  groups = parseWords(text);
+  if (idx) { available = new Set(Object.keys(idx.files)); hashes = idx.hash || {}; ipa = idx.files; }
+  render();
+  saveBad();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#fff7e8"/>
+  <rect x="40" y="120" width="432" height="272" rx="60" fill="#ffffff" stroke="#eadfca" stroke-width="10"/>
+  <text x="256" y="300" text-anchor="middle" font-family="Arial Rounded MT Bold, Arial, sans-serif" font-weight="700" font-size="150" fill="#1f3f86"><tspan fill="#e0463a">O</tspan>ma</text>
+</svg>

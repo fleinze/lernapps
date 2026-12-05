@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aussprache prüfen</title>
+  <meta name="robots" content="noindex">
+  <style>
+    :root { color-scheme: light; --bg: #fff7e8; --ink: #23304f; --muted: #6b7591; --vowel: #e0463a; --cons: #1f3f86; --accent: #4f8ff0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, sans-serif; }
+    header { position: sticky; top: 0; background: var(--bg); padding: 12px 16px; border-bottom: 1px solid #eadfca; z-index: 1; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid #d9d2c3; background: #fff; }
+    button { cursor: pointer; }
+    main { padding: 12px 16px 120px; max-width: 900px; margin: 0 auto; }
+    p.help { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+    h2 { font-size: 18px; margin: 20px 0 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+    .s { background: #fff; border: 2px solid transparent; border-radius: 12px; padding: 6px 4px; text-align: center; }
+    .s b { display: block; font-size: 24px; color: var(--cons); }
+    .s b i { font-style: normal; color: var(--vowel); }
+    .s small { color: var(--muted); font-size: 12px; }
+    .s.playing { border-color: var(--accent); }
+    .s.bad { border-color: var(--vowel); background: #fde8e6; }
+    .s.missing { opacity: .4; }
+    #export { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #eadfca; padding: 10px 16px; display: none; }
+    #export textarea { width: 100%; height: 60px; font-family: ui-monospace, monospace; font-size: 13px; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Aussprache prüfen</h1>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Silbe suchen …" size="12">
+    <select id="type">
+      <option value="all">alle</option>
+      <option value="kv">nur ma</option>
+      <option value="kvk">nur mam</option>
+    </select>
+    <button id="autoplay">▶ alle der Reihe nach</button>
+    <a href="./">zur App</a>
+  </div>
+  <p class="help">Tippen = anhören · lange drücken (oder Rechtsklick) = als schlecht markieren.
+    Markierte Silben unten kopieren und in <code>tools/blocklist.txt</code> eintragen
+    oder in <code>tools/overrides.txt</code> mit eigener Lautschrift versehen.</p>
+</header>
+<main id="list"></main>
+<div id="export"><b>Markiert:</b><textarea id="bad-list" readonly></textarea></div>
+<script>
+"use strict";
+const KEY = "silbentraining.bad";
+let bad = new Set();
+try { bad = new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch {}
+const player = new Audio();
+let data, available = null, auto = null, playingEl = null;
+
+function saveBad() {
+  try { localStorage.setItem(KEY, JSON.stringify([...bad])); } catch {}
+  const box = document.getElementById("export");
+  box.style.display = bad.size ? "block" : "none";
+  document.getElementById("bad-list").value = [...bad].sort().join("\n");
+}
+
+function play(el) {
+  if (playingEl) playingEl.classList.remove("playing");
+  playingEl = el;
+  el.classList.add("playing");
+  player.src = `audio/${encodeURIComponent(el.dataset.s)}.mp3`;
+  return player.play().catch(() => {});
+}
+player.addEventListener("ended", () => {
+  if (playingEl) playingEl.classList.remove("playing");
+  if (auto) auto();
+});
+
+function render() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const type = document.getElementById("type").value;
+  const main = document.getElementById("list");
+  main.innerHTML = "";
+  for (const on of data.consonants) {
+    const items = data.syllables.filter((x) => x.on === on
+      && (!q || x.s.includes(q))
+      && (type === "all" || (type === "kv") === !x.co));
+    if (!items.length) continue;
+    const h = document.createElement("h2");
+    h.textContent = `${on} (${items.length})`;
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    for (const x of items) {
+      const el = document.createElement("button");
+      el.className = "s" + (bad.has(x.s) ? " bad" : "") + (available && !available.has(x.s) ? " missing" : "");
+      el.dataset.s = x.s;
+      el.innerHTML = `<b>${x.on}<i>${x.v}</i>${x.co}</b><small>[${x.ipa.replace("ˈ", "")}]</small>`;
+      let timer = null, long = false;
+      const mark = () => {
+        long = true;
+        bad.has(x.s) ? bad.delete(x.s) : bad.add(x.s);
+        el.classList.toggle("bad", bad.has(x.s));
+        saveBad();
+      };
+      el.addEventListener("pointerdown", () => { long = false; timer = setTimeout(mark, 550); });
+      el.addEventListener("pointerup", () => clearTimeout(timer));
+      el.addEventListener("pointerleave", () => clearTimeout(timer));
+      el.addEventListener("contextmenu", (e) => { e.preventDefault(); clearTimeout(timer); if (!long) mark(); });
+      el.addEventListener("click", () => { if (!long) { auto = null; play(el); } });
+      grid.appendChild(el);
+    }
+    main.append(h, grid);
+  }
+}
+
+document.getElementById("autoplay").addEventListener("click", () => {
+  const els = [...document.querySelectorAll(".s:not(.missing)")];
+  let i = 0;
+  auto = () => {
+    if (i >= els.length) { auto = null; return; }
+    const el = els[i++];
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    setTimeout(() => play(el), 350);
+  };
+  auto();
+});
+document.getElementById("q").addEventListener("input", render);
+document.getElementById("type").addEventListener("change", render);
+
+Promise.all([
+  fetch("syllables.json").then((r) => r.json()),
+  fetch("audio/index.json").then((r) => r.json()).catch(() => null),
+]).then(([d, idx]) => {
+  data = d;
+  if (idx) available = new Set(Object.keys(idx.files));
+  render();
+  saveBad();
+});
+</script>
+</body>
+</html>

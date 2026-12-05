@@ -1,0 +1,7 @@
+# Eigene Lautschrift für einzelne Silben, falls Piper sie falsch spricht.
+# Format: silbe lautschrift   (espeak-ng-IPA, ohne Leerzeichen)
+# Beispiel:
+# mar maːɐ
+#mo mɔ:
+#bo bɔ
+si ziː

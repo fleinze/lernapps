@@ -1,0 +1,25 @@
+# Eigene Lautschrift für einzelne Wörter, falls Piper sie falsch spricht.
+# Format: Wort lautschrift   (espeak-ng-IPA, ohne Leerzeichen; siehe LAUTSCHRIFT.md)
+# Ausprobieren: tools/.venv/bin/python tools/say.py mˈama
+# Betonung ergänzt bzw. a-Länge korrigiert:
+Mama mamɑː
+Papa papɑː
+Papi papiː
+Lama lˈaːmɑː
+habe hˈɑːbəː
+kann kˈan
+ich ˈɪç
+wir vˈiːɾ
+hat hˈatt
+wo vˈoːː
+will vˈɪll
+malen mˈɑːːləːn
+unsere ˌʊnzerə
+mag mˈɑːɡɡ
+so zˈoːː
+Oma ˈoːːmɑː
+Omi ˈoːːmiː
+lese lˈeːzəː
+Name nˈɑːməː
+am ˈɑmm
+male mˈɑːːləː

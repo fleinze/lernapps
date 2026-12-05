@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffe4ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Verliebte Zahlen</title>
+<style>
+  :root {
+    --bg: #fff5f8;
+    --card: #ffffff;
+    --pink: #ff4f81;
+    --pink-soft: #ffd3e0;
+    --blue: #3d7bff;
+    --blue-soft: #d6e4ff;
+    --green: #22b35e;
+    --red: #e5484d;
+    --text: #3a2a33;
+    --muted: #9a8790;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Comic Sans MS", "Chalkboard SE", "Marker Felt", ui-rounded, system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 16px);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    overflow: hidden;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 0 4px;
+    font-size: 1.1rem;
+  }
+  header h1 { font-size: 1.15rem; margin: 0; color: var(--pink); }
+  .stats { display: flex; gap: 12px; font-weight: bold; }
+  .stats span { background: var(--card); padding: 4px 10px; border-radius: 999px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+  main {
+    flex: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px;
+    min-height: 0;
+  }
+  .pair {
+    display: flex; align-items: center; gap: 14px;
+    font-size: clamp(3.5rem, 18vw, 6rem); font-weight: bold; line-height: 1;
+  }
+  .num {
+    width: 1.5em; height: 1.5em;
+    display: grid; place-items: center;
+    border-radius: 24px;
+    background: var(--card);
+    box-shadow: 0 4px 0 rgba(0,0,0,.08);
+  }
+  .num.given { color: var(--blue); }
+  .num.answer { color: var(--pink); border: 4px dashed var(--pink-soft); }
+  .num.answer.filled { border-style: solid; border-color: var(--pink); }
+  .heart { font-size: .55em; color: var(--pink); transition: transform .3s; }
+  .heart.beat { animation: beat .6s ease 2; }
+  .equation { font-size: 1.3rem; color: var(--muted); }
+
+  /* Zehnerfeld */
+  .frame {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+    background: var(--card); padding: 8px; border-radius: 14px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.06);
+  }
+  .dot {
+    width: clamp(22px, 8vw, 34px); aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid #eee;
+    transition: background .25s, border-color .25s;
+  }
+  .dot.b { background: var(--blue); border-color: var(--blue); }
+  .dot.p { background: var(--pink); border-color: var(--pink); }
+
+  .feedback { height: 1.6em; font-size: 1.4rem; font-weight: bold; text-align: center; }
+  .feedback.ok { color: var(--green); }
+  .feedback.no { color: var(--red); }
+
+  /* Tastatur */
+  .keypad {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    width: 100%; max-width: 420px; margin: 0 auto;
+  }
+  .keypad button {
+    font: inherit; font-size: clamp(1.8rem, 9vw, 2.4rem); font-weight: bold;
+    aspect-ratio: 1.45;
+    border: none; border-radius: 18px;
+    background: var(--card); color: var(--text);
+    box-shadow: 0 5px 0 #f0c6d4;
+    cursor: pointer;
+    transition: transform .08s, box-shadow .08s, background .2s, opacity .2s;
+  }
+  .keypad button:active { transform: translateY(4px); box-shadow: 0 1px 0 #f0c6d4; }
+  .keypad button.wrong { background: #ffe1e1; color: var(--red); opacity: .45; animation: shake .35s; pointer-events: none; }
+  .keypad button.right { background: var(--green); color: #fff; box-shadow: 0 5px 0 #178a46; }
+  .keypad.locked button { pointer-events: none; }
+
+  @keyframes beat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.45); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .pop { animation: pop .3s ease; }
+
+  .float-heart {
+    position: fixed; pointer-events: none; font-size: 2rem; color: var(--pink);
+    animation: rise 1.2s ease-out forwards;
+  }
+  @keyframes rise { to { transform: translateY(-160px) scale(1.4); opacity: 0; } }
+
+  @media (max-height: 620px) {
+    .frame { display: none; }
+    main { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>💕 Verliebte Zahlen</h1>
+    <div class="stats">
+      <span title="Richtig">⭐ <b id="score">0</b></span>
+      <span title="Serie">🔥 <b id="streak">0</b></span>
+    </div>
+  </header>
+
+  <main>
+    <div class="pair">
+      <div class="num given pop" id="given">2</div>
+      <div class="heart" id="heart">❤</div>
+      <div class="num answer" id="answer">?</div>
+    </div>
+    <div class="equation" id="equation">2 + ? = 10</div>
+    <div class="frame" id="frame"></div>
+    <div class="feedback" id="feedback"></div>
+  </main>
+
+  <div class="keypad" id="keypad"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const givenEl = $('given'), answerEl = $('answer'), eqEl = $('equation'),
+        frameEl = $('frame'), fbEl = $('feedback'), keypad = $('keypad'), heart = $('heart');
+
+  let current = 0, score = 0, streak = 0, mistake = false, bag = [];
+
+  const praise = ['Super! 🎉', 'Toll! 🌟', 'Richtig! 💕', 'Sehr gut! 👏', 'Bravo! 🥳', 'Spitze! 🚀'];
+  const tryAgain = ['Fast! Nochmal 💪', 'Probier nochmal 🙂', 'Hmm, nochmal schauen 👀'];
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  // Zehnerfeld aufbauen
+  const dots = [];
+  for (let i = 0; i < 10; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    frameEl.appendChild(d);
+    dots.push(d);
+  }
+
+  // Tastatur 1–9 (wie Telefon: 1 2 3 / 4 5 6 / 7 8 9)
+  for (let n = 1; n <= 9; n++) {
+    const b = document.createElement('button');
+    b.textContent = n;
+    b.dataset.n = n;
+    b.addEventListener('click', () => choose(n, b));
+    keypad.appendChild(b);
+  }
+
+  // Sound (kurze Töne, kein externes File)
+  let ctx;
+  function tone(freqs, dur = .12) {
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      freqs.forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        const t = ctx.currentTime + i * dur;
+        g.gain.setValueAtTime(.18, t);
+        g.gain.exponentialRampToValueAtTime(.001, t + dur * 1.5);
+        o.connect(g).connect(ctx.destination);
+        o.start(t); o.stop(t + dur * 1.5);
+      });
+    } catch (e) {}
+  }
+
+  // Zufällig, aber jede Zahl kommt einmal pro Runde vor und nie zweimal hintereinander
+  function nextNumber() {
+    if (!bag.length) {
+      bag = [1,2,3,4,5,6,7,8,9].sort(() => Math.random() - .5);
+      if (bag[bag.length - 1] === current) bag.unshift(bag.pop());
+    }
+    return bag.pop();
+  }
+
+  function renderFrame(showAnswer) {
+    dots.forEach((d, i) => {
+      d.className = 'dot' + (i < current ? ' b' : (showAnswer ? ' p' : ''));
+    });
+  }
+
+  function newRound() {
+    current = nextNumber();
+    mistake = false;
+    givenEl.textContent = current;
+    givenEl.classList.remove('pop'); void givenEl.offsetWidth; givenEl.classList.add('pop');
+    answerEl.textContent = '?';
+    answerEl.classList.remove('filled');
+    eqEl.textContent = `${current} + ? = 10`;
+    fbEl.textContent = ''; fbEl.className = 'feedback';
+    renderFrame(false);
+    keypad.classList.remove('locked');
+    keypad.querySelectorAll('button').forEach(b => b.className = '');
+  }
+
+  function choose(n, btn) {
+    const correct = 10 - current;
+    if (n === correct) {
+      keypad.classList.add('locked');
+      btn.classList.add('right');
+      answerEl.textContent = n;
+      answerEl.classList.add('filled');
+      eqEl.textContent = `${current} + ${n} = 10`;
+      renderFrame(true);
+      score++;
+      streak = mistake ? 0 : streak + 1; // Serie zählt nur fehlerfreie Antworten
+      $('score').textContent = score;
+      $('streak').textContent = streak;
+      fbEl.textContent = pick(praise); fbEl.className = 'feedback ok';
+      heart.classList.remove('beat'); void heart.offsetWidth; heart.classList.add('beat');
+      burst(btn);
+      tone([523, 659, 784]);
+      if (navigator.vibrate) navigator.vibrate(30);
+      setTimeout(newRound, 1400);
+    } else {
+      mistake = true;
+      streak = 0;
+      $('streak').textContent = streak;
+      btn.classList.add('wrong');
+      fbEl.textContent = pick(tryAgain); fbEl.className = 'feedback no';
+      tone([220, 180], .15);
+      if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+    }
+  }
+
+  function burst(from) {
+    const r = from.getBoundingClientRect();
+    for (let i = 0; i < 6; i++) {
+      const h = document.createElement('div');
+      h.className = 'float-heart';
+      h.textContent = '❤';
+      h.style.left = (r.left + r.width / 2 - 16 + (Math.random() - .5) * 80) + 'px';
+      h.style.top = (r.top + (Math.random() - .5) * 30) + 'px';
+      h.style.animationDelay = (i * 60) + 'ms';
+      document.body.appendChild(h);
+      setTimeout(() => h.remove(), 1500);
+    }
+  }
+
+  // Tastatur am Computer auch erlauben
+  document.addEventListener('keydown', e => {
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 9 && !keypad.classList.contains('locked')) {
+      const b = keypad.querySelector(`[data-n="${n}"]`);
+      if (!b.classList.contains('wrong')) choose(n, b);
+    }
+  });
+
+  newRound();
+</script>
+</body>
+</html>

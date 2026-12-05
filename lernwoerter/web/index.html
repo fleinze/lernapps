@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Lernwörter</title>
+  <meta name="description" content="Lernwörter hören, finden und lesen für Erstklässler">
+  <meta name="theme-color" content="#fff7e8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Lernwörter">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+
+  <!-- Startseite -->
+  <section id="home" class="screen active">
+    <button class="icon-btn settings-btn" data-go="settings" aria-label="Einstellungen">⚙️</button>
+    <h1 class="logo"><span class="v">Lern</span><br><span>wörter</span></h1>
+    <div class="modes">
+      <button class="mode-btn find" data-start="find">
+        <span class="mode-emoji">👂</span>
+        <span class="mode-title">Hören &amp; Finden</span>
+        <span class="mode-sub">Ich tippe das Wort</span>
+      </button>
+      <button class="mode-btn read" data-start="read">
+        <span class="mode-emoji">📖</span>
+        <span class="mode-title">Vorlesen</span>
+        <span class="mode-sub">Ich lese laut</span>
+      </button>
+    </div>
+    <p id="home-summary" class="summary"></p>
+  </section>
+
+  <!-- Einstellungen -->
+  <section id="settings" class="screen">
+    <header class="bar">
+      <button class="icon-btn" data-go="home" aria-label="Zurück">←</button>
+      <h2>Einstellungen</h2>
+      <span class="bar-spacer"></span>
+    </header>
+    <div class="settings-body">
+      <fieldset>
+        <legend>Wörter</legend>
+        <p class="hint">Antippen schaltet ein Wort an oder aus. Der Listenname schaltet die ganze Liste.</p>
+        <div id="word-groups"></div>
+        <div class="row-btns">
+          <button class="chip" id="words-all">Alle</button>
+          <button class="chip" id="words-none">Keine</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Rundendauer</legend>
+        <p class="hint">Eine Runde dauert eine feste Zeit oder eine feste Anzahl von Wörtern.</p>
+        <p class="seg-label">Nach Zeit</p>
+        <div class="seg" id="seg-dur">
+          <button data-val="1"><b>1</b><small>Min.</small></button>
+          <button data-val="2"><b>2</b><small>Min.</small></button>
+          <button data-val="3"><b>3</b><small>Min.</small></button>
+          <button data-val="5"><b>5</b><small>Min.</small></button>
+        </div>
+        <p class="seg-label">Nach Wörtern</p>
+        <div class="seg" id="seg-count">
+          <button data-val="10"><b>10</b><small>Wörter</small></button>
+          <button data-val="20"><b>20</b><small>Wörter</small></button>
+          <button data-val="30"><b>30</b><small>Wörter</small></button>
+          <button data-val="0"><b>Alle</b><small id="count-all">Wörter</small></button>
+        </div>
+      </fieldset>
+
+      <p id="pool-info" class="pool-info"></p>
+      <p class="hint center"><a href="check.html">Aussprache prüfen</a></p>
+    </div>
+  </section>
+
+  <!-- Spiel -->
+  <section id="play" class="screen">
+    <header class="bar play-bar">
+      <button class="icon-btn" id="quit" aria-label="Beenden">✕</button>
+      <div class="timer"><div id="timer-fill"></div></div>
+      <div class="score" id="score">0</div>
+    </header>
+
+    <!-- Vorlesen -->
+    <div id="read-view" class="play-view">
+      <div class="card-wrap">
+        <div id="read-card" class="word-card"></div>
+      </div>
+      <button class="speak-btn" id="read-speak" aria-label="Anhören">🔊</button>
+      <div class="answer-btns">
+        <button class="big-btn again" id="read-again"><span>↻</span><small>Nochmal</small></button>
+        <button class="big-btn ok" id="read-ok"><span>✔</span><small>Gelesen</small></button>
+      </div>
+    </div>
+
+    <!-- Hören & Finden -->
+    <div id="find-view" class="play-view">
+      <button class="speak-btn huge" id="find-speak" aria-label="Nochmal anhören">🔊</button>
+      <p class="find-hint">Welches Wort hörst du?</p>
+      <div id="choices" class="choices"></div>
+    </div>
+  </section>
+
+  <!-- Ergebnis -->
+  <section id="result" class="screen">
+    <div class="result-body">
+      <div id="stars" class="stars"></div>
+      <h2 id="result-title"></h2>
+      <p id="result-text" class="result-text"></p>
+      <p id="result-best" class="result-best"></p>
+      <div class="result-btns">
+        <button class="big-btn ok wide" id="again-btn">Nochmal spielen</button>
+        <button class="big-btn plain wide" data-go="home">Zum Start</button>
+      </div>
+    </div>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+  </section>
+
+  <!-- Countdown-Overlay -->
+  <div id="countdown" class="countdown" hidden></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

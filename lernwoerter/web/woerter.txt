@@ -1,0 +1,47 @@
+# Lernwörter – ein Wort pro Zeile.
+#
+# [Name] beginnt eine neue Liste (z. B. pro Woche). In den Einstellungen der App
+# lassen sich ganze Listen oder einzelne Wörter an- und abschalten.
+# Zeilen mit # sind Kommentare. Groß-/Kleinschreibung wird so angezeigt wie hier.
+#
+# Nach dem Ändern: tools/.venv/bin/python tools/generate_audio.py
+# (Neue Wörter gehen auch ohne – dann spricht sie die Sprachausgabe des Geräts.)
+
+[Liste 1]
+Mama
+Mami
+Papa
+Papi
+habe
+mag
+kann
+ich
+wir
+Oma
+[Lama]
+Lama
+lila
+Limo
+male
+[Liste 3]
+hat
+so
+los
+lese
+am
+Omi
+[WWörter]
+Wale
+was
+wo
+will
+[Liste 4]
+nicht
+Rose
+warum
+wer
+malen
+unsere
+nur
+Name
+malt
