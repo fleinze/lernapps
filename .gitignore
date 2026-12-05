@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Piper-Stimmen (werden von tools/setup.sh heruntergeladen)
+**/tools/voices/
+
+# macOS
+.DS_Store
