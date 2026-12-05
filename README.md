@@ -4,7 +4,7 @@ Kleine Web-Apps zum Lernen, für Handys optimiert und ohne Backend: Es reichen s
 
 | App | Ordner | Worum es geht |
 |-----|--------|---------------|
-| **Silbentraining** | [`silbentraining/`](silbentraining/) | Lesenlernen mit Silben für Erstklässler. Silben vorlesen oder anhören und die richtige finden. Die Konsonanten und die Silbenlänge lassen sich einstellen. Die Audiodateien werden mit Piper erzeugt. Läuft als PWA auch offline. |
+| **Silbentraining** | [`silbentraining/`](silbentraining/) | Lesenlernen mit Silben für Erstklässler. Silben vorlesen oder anhören und die richtige finden. Die Konsonanten und die Silbenlänge lassen sich einstellen. Die Audiodateien werden mit Piper erzeugt. Läuft als PWA auch offline. Nicht verwendet weil Screening der Silben aufwendig und Lernwörter sich als sinnvoller erwiesen hat. |
 | **Lernwörter** | [`lernwoerter/`](lernwoerter/) | Lernwörter für Erstklässler üben: Ein Wort wird vorgelesen und das Kind findet es unter ähnlichen Wörtern, oder das Kind liest es selbst vor. Die Wortlisten stehen in `web/woerter.txt`. Gebaut nach dem Vorbild von Silbentraining, ebenfalls als PWA. |
 | **Verliebte Zahlen** | [`verliebt/`](verliebt/) | Rechenspiel zu den „verliebten Zahlen“ (Zahlenpaare, die zusammen 10 ergeben), mit Zehnerfeld: `3 + ? = 10`. Eine einzelne HTML-Datei. |
 | **Wienquiz** | [`wienquiz/`](wienquiz/) | Quiz zu den 23 Wiener Gemeindebezirken: Ein Bezirk wird auf der Karte markiert und man nennt seinen Namen, entweder aus einer Auswahl oder durch Eintippen. Eine einzelne HTML-Datei. |
