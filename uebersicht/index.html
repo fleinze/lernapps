@@ -102,5 +102,27 @@
 
   </nav>
 </main>
+<script>
+  // In den Links steht als Platzhalter "example.de". Beim Laden wird er durch die
+  // Hauptdomain ersetzt, unter der diese Seite läuft:
+  //   lernen.meinedomain.de  ->  verliebt.meinedomain.de
+  //   meinedomain.de         ->  verliebt.meinedomain.de
+  // Auf localhost oder unter einer IP-Adresse bleibt alles unverändert.
+  (function () {
+    const PLATZHALTER = "example.de";
+    const host = location.hostname;
+    const teile = host.split(".");
+    if (teile.length < 2 || /^[\d.]+$/.test(host) || host.endsWith(".localhost")) return;
+    const domain = teile.slice(-2).join(".");
+    if (domain === PLATZHALTER) return;
+    for (const a of document.querySelectorAll("a[href]")) {
+      const url = new URL(a.href);
+      if (url.hostname === PLATZHALTER || url.hostname.endsWith("." + PLATZHALTER)) {
+        url.hostname = url.hostname.slice(0, -PLATZHALTER.length) + domain;
+        a.href = url.href;
+      }
+    }
+  })();
+</script>
 </body>
 </html>
