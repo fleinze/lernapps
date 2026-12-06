@@ -13,8 +13,7 @@ __pycache__/
 .claude/
 
 # audio
-*.mp3
-index.json
+**/web/audio/
 
 # tgz
 *.tgz
