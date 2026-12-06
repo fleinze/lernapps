@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <rect width="180" height="180" rx="36" fill="#fff7e8"/>
+  <!-- Buchstaben als Pfade, damit das Icon ohne Schrift überall gleich aussieht -->
+  <path d="M24 47h17v68h31v17H24Z" fill="#e0463a"/>
+  <path d="M82 132L112 47H130L160 132H142L136 115H106L100 132ZM111 100H131L121 72Z" fill="#1f3f86" fill-rule="evenodd"/>
+</svg>
