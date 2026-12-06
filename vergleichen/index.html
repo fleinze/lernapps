@@ -151,20 +151,20 @@
 
   /* Tastatur */
   .keypad {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;
     width: 100%; max-width: 420px; margin: 0 auto;
   }
   .keypad button {
     font: inherit; font-weight: bold;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    aspect-ratio: 1.25;
+    aspect-ratio: 1;
     border: none; border-radius: 22px;
     background: var(--card); color: var(--text);
     box-shadow: 0 6px 0 #bfe3cf;
     cursor: pointer;
     transition: transform .08s, box-shadow .08s, background .2s, opacity .2s;
   }
-  .keypad button .k { font-size: clamp(3.5rem, 18vw, 5rem); line-height: 1; color: var(--green); }
+  .keypad button .k { font-size: clamp(3rem, 15vw, 4.5rem); line-height: 1; color: var(--green); }
   .keypad button .l { font-size: 1rem; color: var(--muted); }
   .keypad button:active { transform: translateY(4px); box-shadow: 0 2px 0 #bfe3cf; }
   .keypad button.wrong { background: #ffe1e1; opacity: .45; animation: shake .35s; pointer-events: none; }
@@ -187,7 +187,7 @@
   @media (max-height: 620px) {
     .dots { display: none; }
     main { gap: 10px; }
-    .keypad button { aspect-ratio: 1.8; }
+    .keypad button { aspect-ratio: 1.3; }
   }
 </style>
 </head>
@@ -228,6 +228,7 @@
 
   <div class="keypad" id="keypad">
     <button data-s="<"><span class="k">&lt;</span><span class="l">kleiner</span></button>
+    <button data-s="="><span class="k">=</span><span class="l">gleich</span></button>
     <button data-s=">"><span class="k">&gt;</span><span class="l">größer</span></button>
   </div>
 
@@ -288,13 +289,15 @@
     } catch (e) {}
   }
 
-  // Zwei verschiedene Zahlen. Oft liegen sie nah beieinander, damit genau
+  // Zwei Zahlen, manchmal gleich. Sonst liegen sie nah beieinander, damit genau
   // hingeschaut werden muss (bis 100: gleiche Zehnerstelle oder gleiche Einerstelle).
   function makePair() {
     let x, y;
     do {
       const r = Math.random();
-      if (max === 100 && r < .35) {           // gleiche Zehner: 43 ? 47
+      if (Math.random() < .15) {             // gleich: 14 = 14
+        x = y = rnd(0, max);
+      } else if (max === 100 && r < .35) {           // gleiche Zehner: 43 ? 47
         const t = rnd(0, 9) * 10;
         x = t + rnd(0, 9); y = t + rnd(0, 9);
       } else if (max === 100 && r < .6) {     // gleiche Einer: 38 ? 68
@@ -308,7 +311,7 @@
       } else {
         x = rnd(0, max); y = rnd(0, max);
       }
-    } while (x === y || y < 0 || y > max || x > max || `${x}|${y}` === lastKey);
+    } while (y < 0 || y > max || x > max || `${x}|${y}` === lastKey);
     lastKey = `${x}|${y}`;
     return [x, y];
   }
@@ -345,7 +348,7 @@
   }
 
   function choose(s, btn) {
-    const correct = a < b ? '<' : '>';
+    const correct = a < b ? '<' : a > b ? '>' : '=';
     if (s === correct) {
       keypad.classList.add('locked');
       btn.classList.add('right');
@@ -357,7 +360,8 @@
       $('score').textContent = score;
       $('streak').textContent = streak;
       fbEl.textContent = pick(praise); fbEl.className = 'feedback ok';
-      hintEl.textContent = `${a} ist ${a < b ? 'kleiner' : 'größer'} als ${b}`;
+      hintEl.textContent = correct === '=' ? `${a} ist gleich ${b}`
+        : `${a} ist ${a < b ? 'kleiner' : 'größer'} als ${b}`;
       burst(btn);
       tone([523, 659, 784]);
       if (navigator.vibrate) navigator.vibrate(30);
@@ -368,7 +372,8 @@
       $('streak').textContent = streak;
       btn.classList.add('wrong');
       fbEl.textContent = pick(tryAgain); fbEl.className = 'feedback no';
-      hintEl.textContent = '🐊 Das Krokodil frisst immer die größere Zahl';
+      hintEl.textContent = correct === '=' ? '👀 Schau ganz genau hin'
+        : '🐊 Das Krokodil frisst immer die größere Zahl';
       tone([220, 180], .15);
       if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
     }
@@ -388,11 +393,12 @@
     }
   }
 
-  // Tastatur am Computer: < und > bzw. Pfeiltasten links/rechts
+  // Tastatur am Computer: < = > bzw. Pfeiltasten links/unten/rechts
   document.addEventListener('keydown', e => {
     if (keypad.classList.contains('locked')) return;
     const s = (e.key === '<' || e.key === 'ArrowLeft') ? '<'
-            : (e.key === '>' || e.key === 'ArrowRight') ? '>' : null;
+            : (e.key === '>' || e.key === 'ArrowRight') ? '>'
+            : (e.key === '=' || e.key === 'ArrowDown') ? '=' : null;
     if (!s) return;
     const btn = keypad.querySelector(`[data-s="${s}"]`);
     if (!btn.classList.contains('wrong')) choose(s, btn);

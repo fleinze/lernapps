@@ -7,4 +7,7 @@ __pycache__/
 **/tools/voices/
 
 # macOS
-.DS_Store
+._*
+
+# Claude
+.claude/
