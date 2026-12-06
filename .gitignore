@@ -11,3 +11,6 @@ __pycache__/
 
 # Claude
 .claude/
+
+# audio
+*.mp3
