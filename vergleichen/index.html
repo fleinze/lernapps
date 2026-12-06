@@ -73,6 +73,30 @@
   }
   .range button.on { background: var(--green); color: #fff; }
 
+  /* Schalter "Punkte zeigen" */
+  .toggle {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    margin: 10px auto 0;
+    font-size: 1rem; font-weight: bold; color: var(--muted);
+    cursor: pointer;
+  }
+  .toggle input { position: absolute; opacity: 0; pointer-events: none; }
+  .toggle .track {
+    width: 46px; height: 26px; border-radius: 999px;
+    background: #dde6e1; position: relative;
+    transition: background .2s;
+  }
+  .toggle .track::after {
+    content: ""; position: absolute; top: 3px; left: 3px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+    transition: transform .2s;
+  }
+  .toggle input:checked + .track { background: var(--green); }
+  .toggle input:checked + .track::after { transform: translateX(20px); }
+  .toggle input:focus-visible + .track { outline: 3px solid var(--green-soft); outline-offset: 2px; }
+  .toggle.off { opacity: .4; pointer-events: none; }
+
   main {
     flex: 1;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -182,13 +206,19 @@
     <button data-max="100">bis 100</button>
   </div>
 
+  <label class="toggle" id="toggle">
+    <input type="checkbox" id="showDots">
+    <span class="track"></span>
+    <span>Punkte zeigen</span>
+  </label>
+
   <main>
     <div class="row">
       <div class="num a pop" id="a">3</div>
       <div class="sign" id="sign">?</div>
       <div class="num b pop" id="b">7</div>
     </div>
-    <div class="dots" id="dots">
+    <div class="dots hidden" id="dots">
       <div class="set a" id="setA"></div>
       <div class="set b" id="setB"></div>
     </div>
@@ -208,6 +238,14 @@
 
   let max = parseInt(localStorage.getItem('vergleichen.max'), 10);
   if (![10, 20, 100].includes(max)) max = 10;
+  // Punkte unter den Zahlen: einschaltbar, Standard aus (bis 100 nicht verfügbar)
+  const showDots = $('showDots'), toggleEl = $('toggle');
+  showDots.checked = localStorage.getItem('vergleichen.punkte') === '1';
+  showDots.addEventListener('change', () => {
+    localStorage.setItem('vergleichen.punkte', showDots.checked ? '1' : '0');
+    renderDots();
+  });
+
   let a = 0, b = 0, score = 0, streak = 0, mistake = false, lastKey = '', timer = 0;
 
   const praise = ['Super! 🎉', 'Toll! 🌟', 'Richtig! 🐊', 'Sehr gut! 👏', 'Bravo! 🥳', 'Spitze! 🚀'];
@@ -219,6 +257,8 @@
   const rangeBtns = [...$('range').querySelectorAll('button')];
   function renderRange() {
     rangeBtns.forEach(btn => btn.classList.toggle('on', +btn.dataset.max === max));
+    toggleEl.classList.toggle('off', max === 100);
+    showDots.disabled = max === 100;
   }
   rangeBtns.forEach(btn => btn.addEventListener('click', () => {
     max = +btn.dataset.max;
@@ -283,6 +323,12 @@
     }
   }
 
+  function renderDots() {
+    const on = showDots.checked && max !== 100;
+    dotsEl.classList.toggle('hidden', !on);
+    if (on) { fillSet(setA, a); fillSet(setB, b); }
+  }
+
   function newRound() {
     clearTimeout(timer);
     [a, b] = makePair();
@@ -293,8 +339,7 @@
     signEl.classList.remove('filled', 'beat');
     fbEl.textContent = ''; fbEl.className = 'feedback';
     hintEl.textContent = '';
-    dotsEl.classList.toggle('hidden', max === 100);
-    if (max !== 100) { fillSet(setA, a); fillSet(setB, b); }
+    renderDots();
     keypad.classList.remove('locked');
     keypad.querySelectorAll('button').forEach(btn => btn.className = '');
   }
