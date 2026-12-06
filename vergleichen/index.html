@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#e6f7ee">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Größer oder kleiner</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23d4f3e2'/%3E%3Cpath d='M30 22 L72 50 L30 78' fill='none' stroke='%2322a06b' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" id="touchIcon">
+<script>
+  // Homescreen-Icon (iOS braucht PNG): ">" per Canvas zeichnen
+  (function () {
+    const c = document.createElement('canvas'); c.width = c.height = 180;
+    const x = c.getContext('2d'), s = 1.8;
+    x.fillStyle = '#d4f3e2'; x.fillRect(0, 0, 180, 180);
+    x.scale(s, s);
+    x.strokeStyle = '#22a06b'; x.lineWidth = 14; x.lineCap = x.lineJoin = 'round';
+    x.beginPath(); x.moveTo(30, 22); x.lineTo(72, 50); x.lineTo(30, 78); x.stroke();
+    document.getElementById('touchIcon').href = c.toDataURL('image/png');
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f2fbf6;
+    --card: #ffffff;
+    --green: #22a06b;
+    --green-soft: #c9eedb;
+    --blue: #3d7bff;
+    --orange: #ff8a3d;
+    --ok: #22b35e;
+    --red: #e5484d;
+    --text: #263a30;
+    --muted: #87998f;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Comic Sans MS", "Chalkboard SE", "Marker Felt", ui-rounded, system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 16px);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    overflow: hidden;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 0 4px;
+    font-size: 1.1rem;
+  }
+  header h1 { font-size: 1.15rem; margin: 0; color: var(--green); }
+  .stats { display: flex; gap: 12px; font-weight: bold; }
+  .stats span { background: var(--card); padding: 4px 10px; border-radius: 999px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+  /* Zahlenraum-Auswahl */
+  .range {
+    display: flex; gap: 6px; justify-content: center;
+    margin: 8px auto 0; padding: 4px;
+    background: var(--card); border-radius: 999px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .range button {
+    font: inherit; font-size: 1rem; font-weight: bold;
+    border: none; border-radius: 999px;
+    padding: 6px 14px;
+    background: transparent; color: var(--muted);
+    cursor: pointer;
+  }
+  .range button.on { background: var(--green); color: #fff; }
+
+  main {
+    flex: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px;
+    min-height: 0;
+  }
+  .row {
+    display: flex; align-items: center; gap: 10px;
+    font-size: clamp(3rem, 15vw, 5.5rem); font-weight: bold; line-height: 1;
+  }
+  .num {
+    min-width: 1.5em; height: 1.5em; padding: 0 .15em;
+    display: grid; place-items: center;
+    border-radius: 24px;
+    background: var(--card);
+    box-shadow: 0 4px 0 rgba(0,0,0,.08);
+  }
+  .num.a { color: var(--blue); }
+  .num.b { color: var(--orange); }
+  .sign {
+    width: 1.1em; height: 1.1em;
+    display: grid; place-items: center;
+    border-radius: 20px;
+    color: var(--green);
+    border: 4px dashed var(--green-soft);
+    font-size: .8em;
+  }
+  .sign.filled { border-style: solid; border-color: var(--green); background: var(--card); }
+  .sign.beat { animation: beat .6s ease 2; }
+
+  /* Punkte als Mengenbild (nur bis 20) */
+  .dots { display: flex; gap: 40px; align-items: flex-start; }
+  .set {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    background: var(--card); padding: 6px; border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.06);
+  }
+  .dot {
+    width: clamp(12px, 4.4vw, 20px); aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid #eee;
+  }
+  .set .dot:nth-child(n+11):nth-child(-n+15) { margin-top: 5px; } /* Abstand zwischen 1. und 2. Zehner */
+  .set.a .dot.on { background: var(--blue); border-color: var(--blue); }
+  .set.b .dot.on { background: var(--orange); border-color: var(--orange); }
+  .dots.hidden { display: none; }
+
+  .feedback { height: 1.6em; font-size: 1.4rem; font-weight: bold; text-align: center; }
+  .feedback.ok { color: var(--ok); }
+  .feedback.no { color: var(--red); }
+  .hint { font-size: 1rem; color: var(--muted); text-align: center; min-height: 1.3em; }
+
+  /* Tastatur */
+  .keypad {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    width: 100%; max-width: 420px; margin: 0 auto;
+  }
+  .keypad button {
+    font: inherit; font-weight: bold;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    aspect-ratio: 1.25;
+    border: none; border-radius: 22px;
+    background: var(--card); color: var(--text);
+    box-shadow: 0 6px 0 #bfe3cf;
+    cursor: pointer;
+    transition: transform .08s, box-shadow .08s, background .2s, opacity .2s;
+  }
+  .keypad button .k { font-size: clamp(3.5rem, 18vw, 5rem); line-height: 1; color: var(--green); }
+  .keypad button .l { font-size: 1rem; color: var(--muted); }
+  .keypad button:active { transform: translateY(4px); box-shadow: 0 2px 0 #bfe3cf; }
+  .keypad button.wrong { background: #ffe1e1; opacity: .45; animation: shake .35s; pointer-events: none; }
+  .keypad button.wrong .k { color: var(--red); }
+  .keypad button.right { background: var(--ok); box-shadow: 0 6px 0 #178a46; }
+  .keypad button.right .k, .keypad button.right .l { color: #fff; }
+  .keypad.locked button { pointer-events: none; }
+
+  @keyframes beat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .pop { animation: pop .3s ease; }
+
+  .float-star {
+    position: fixed; pointer-events: none; font-size: 2rem;
+    animation: rise 1.2s ease-out forwards;
+  }
+  @keyframes rise { to { transform: translateY(-160px) scale(1.4); opacity: 0; } }
+
+  @media (max-height: 620px) {
+    .dots { display: none; }
+    main { gap: 10px; }
+    .keypad button { aspect-ratio: 1.8; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>🐊 Größer oder kleiner</h1>
+    <div class="stats">
+      <span title="Richtig">⭐ <b id="score">0</b></span>
+      <span title="Serie">🔥 <b id="streak">0</b></span>
+    </div>
+  </header>
+
+  <div class="range" id="range">
+    <button data-max="10">bis 10</button>
+    <button data-max="20">bis 20</button>
+    <button data-max="100">bis 100</button>
+  </div>
+
+  <main>
+    <div class="row">
+      <div class="num a pop" id="a">3</div>
+      <div class="sign" id="sign">?</div>
+      <div class="num b pop" id="b">7</div>
+    </div>
+    <div class="dots" id="dots">
+      <div class="set a" id="setA"></div>
+      <div class="set b" id="setB"></div>
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="hint" id="hint"></div>
+  </main>
+
+  <div class="keypad" id="keypad">
+    <button data-s="<"><span class="k">&lt;</span><span class="l">kleiner</span></button>
+    <button data-s=">"><span class="k">&gt;</span><span class="l">größer</span></button>
+  </div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const aEl = $('a'), bEl = $('b'), signEl = $('sign'), fbEl = $('feedback'), hintEl = $('hint'),
+        keypad = $('keypad'), dotsEl = $('dots'), setA = $('setA'), setB = $('setB');
+
+  let max = parseInt(localStorage.getItem('vergleichen.max'), 10);
+  if (![10, 20, 100].includes(max)) max = 10;
+  let a = 0, b = 0, score = 0, streak = 0, mistake = false, lastKey = '', timer = 0;
+
+  const praise = ['Super! 🎉', 'Toll! 🌟', 'Richtig! 🐊', 'Sehr gut! 👏', 'Bravo! 🥳', 'Spitze! 🚀'];
+  const tryAgain = ['Fast! Nochmal 💪', 'Probier nochmal 🙂', 'Hmm, nochmal schauen 👀'];
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const rnd = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+
+  // Zahlenraum-Auswahl
+  const rangeBtns = [...$('range').querySelectorAll('button')];
+  function renderRange() {
+    rangeBtns.forEach(btn => btn.classList.toggle('on', +btn.dataset.max === max));
+  }
+  rangeBtns.forEach(btn => btn.addEventListener('click', () => {
+    max = +btn.dataset.max;
+    localStorage.setItem('vergleichen.max', max);
+    renderRange();
+    newRound();
+  }));
+
+  // Tastatur
+  keypad.querySelectorAll('button').forEach(btn =>
+    btn.addEventListener('click', () => choose(btn.dataset.s, btn)));
+
+  // Sound (kurze Töne, kein externes File)
+  let ctx;
+  function tone(freqs, dur = .12) {
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      freqs.forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        const t = ctx.currentTime + i * dur;
+        g.gain.setValueAtTime(.18, t);
+        g.gain.exponentialRampToValueAtTime(.001, t + dur * 1.5);
+        o.connect(g).connect(ctx.destination);
+        o.start(t); o.stop(t + dur * 1.5);
+      });
+    } catch (e) {}
+  }
+
+  // Zwei verschiedene Zahlen. Oft liegen sie nah beieinander, damit genau
+  // hingeschaut werden muss (bis 100: gleiche Zehnerstelle oder gleiche Einerstelle).
+  function makePair() {
+    let x, y;
+    do {
+      const r = Math.random();
+      if (max === 100 && r < .35) {           // gleiche Zehner: 43 ? 47
+        const t = rnd(0, 9) * 10;
+        x = t + rnd(0, 9); y = t + rnd(0, 9);
+      } else if (max === 100 && r < .6) {     // gleiche Einer: 38 ? 68
+        const e = rnd(0, 9);
+        x = rnd(0, 9) * 10 + e; y = rnd(0, 9) * 10 + e;
+      } else if (max === 100 && r < .75) {    // Zahlendreher: 27 ? 72
+        const t = rnd(1, 9), e = rnd(1, 9);
+        x = t * 10 + e; y = e * 10 + t;
+      } else if (max !== 100 && r < .5) {     // nah beieinander
+        x = rnd(0, max); y = x + (Math.random() < .5 ? -1 : 1) * rnd(1, 3);
+      } else {
+        x = rnd(0, max); y = rnd(0, max);
+      }
+    } while (x === y || y < 0 || y > max || x > max || `${x}|${y}` === lastKey);
+    lastKey = `${x}|${y}`;
+    return [x, y];
+  }
+
+  function fillSet(el, n) {
+    el.innerHTML = '';
+    const total = max === 20 ? 20 : 10;
+    for (let i = 0; i < total; i++) {
+      const d = document.createElement('div');
+      d.className = 'dot' + (i < n ? ' on' : '');
+      el.appendChild(d);
+    }
+  }
+
+  function newRound() {
+    clearTimeout(timer);
+    [a, b] = makePair();
+    mistake = false;
+    aEl.textContent = a; bEl.textContent = b;
+    [aEl, bEl].forEach(el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); });
+    signEl.textContent = '?';
+    signEl.classList.remove('filled', 'beat');
+    fbEl.textContent = ''; fbEl.className = 'feedback';
+    hintEl.textContent = '';
+    dotsEl.classList.toggle('hidden', max === 100);
+    if (max !== 100) { fillSet(setA, a); fillSet(setB, b); }
+    keypad.classList.remove('locked');
+    keypad.querySelectorAll('button').forEach(btn => btn.className = '');
+  }
+
+  function choose(s, btn) {
+    const correct = a < b ? '<' : '>';
+    if (s === correct) {
+      keypad.classList.add('locked');
+      btn.classList.add('right');
+      signEl.textContent = s;
+      signEl.classList.add('filled');
+      void signEl.offsetWidth; signEl.classList.add('beat');
+      score++;
+      streak = mistake ? 0 : streak + 1; // Serie zählt nur fehlerfreie Antworten
+      $('score').textContent = score;
+      $('streak').textContent = streak;
+      fbEl.textContent = pick(praise); fbEl.className = 'feedback ok';
+      hintEl.textContent = `${a} ist ${a < b ? 'kleiner' : 'größer'} als ${b}`;
+      burst(btn);
+      tone([523, 659, 784]);
+      if (navigator.vibrate) navigator.vibrate(30);
+      timer = setTimeout(newRound, 1600);
+    } else {
+      mistake = true;
+      streak = 0;
+      $('streak').textContent = streak;
+      btn.classList.add('wrong');
+      fbEl.textContent = pick(tryAgain); fbEl.className = 'feedback no';
+      hintEl.textContent = '🐊 Das Krokodil frisst immer die größere Zahl';
+      tone([220, 180], .15);
+      if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+    }
+  }
+
+  function burst(from) {
+    const r = from.getBoundingClientRect();
+    for (let i = 0; i < 6; i++) {
+      const h = document.createElement('div');
+      h.className = 'float-star';
+      h.textContent = '⭐';
+      h.style.left = (r.left + r.width / 2 - 16 + (Math.random() - .5) * 80) + 'px';
+      h.style.top = (r.top + (Math.random() - .5) * 30) + 'px';
+      h.style.animationDelay = (i * 60) + 'ms';
+      document.body.appendChild(h);
+      setTimeout(() => h.remove(), 1500);
+    }
+  }
+
+  // Tastatur am Computer: < und > bzw. Pfeiltasten links/rechts
+  document.addEventListener('keydown', e => {
+    if (keypad.classList.contains('locked')) return;
+    const s = (e.key === '<' || e.key === 'ArrowLeft') ? '<'
+            : (e.key === '>' || e.key === 'ArrowRight') ? '>' : null;
+    if (!s) return;
+    const btn = keypad.querySelector(`[data-s="${s}"]`);
+    if (!btn.classList.contains('wrong')) choose(s, btn);
+  });
+
+  renderRange();
+  newRound();
+</script>
+</body>
+</html>
