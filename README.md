@@ -9,4 +9,6 @@ Kleine Web-Apps zum Lernen, für Handys optimiert und ohne Backend: Es reichen s
 | **Verliebte Zahlen** | [`verliebt/`](verliebt/) | Rechenspiel zu den „verliebten Zahlen“ (Zahlenpaare, die zusammen 10 ergeben), mit Zehnerfeld: `3 + ? = 10`. Eine einzelne HTML-Datei. |
 | **Wienquiz** | [`wienquiz/`](wienquiz/) | Quiz zu den 23 Wiener Gemeindebezirken: Ein Bezirk wird auf der Karte markiert und man nennt seinen Namen, entweder aus einer Auswahl oder durch Eintippen. Eine einzelne HTML-Datei. |
 
+Die Startseite mit Links zu den Apps liegt in [`uebersicht/`](uebersicht/). Für eine neue App kopierst du in `uebersicht/index.html` einen `<a class="app">`-Block und passt ihn an.
+
 Wie Silbentraining und Lernwörter eingerichtet werden (Audio, Schrift, nginx), steht jeweils in ihrer eigenen `README.md`.
